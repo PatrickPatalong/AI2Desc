@@ -1,46 +1,25 @@
+import os
 import threading
 import mouse
 import keyboard
 import time
     
 from pynput import keyboard, mouse
-from mss import mss
 from PIL import Image
 import time
-import os
-from screeninfo import get_monitors
 
-# -----------------------------
-# Konfiguration
-# -----------------------------
-SCREENSHOT_DIR = "C:\\Users\\patri\\Desktop\\Projekt_UNNAMEND\\screenshots"
+
+import Initialize
+
+script_dir = os.path.dirname(os.path.abspath(__file__))
+SCREENSHOT_DIR = os.path.join(script_dir, "screenshots")
 STEP_HOTKEY = keyboard.Key.f9
 
 os.makedirs(SCREENSHOT_DIR, exist_ok=True)
-request_screenshot = False
 
-steps = []
-current_step = {"events": [], "screenshot": None}
+request_screenshot, steps, current_step, sct = Initialize.initialize()
 
-sct = mss()
-
-# -----------------------------
-# Monitor segmentieren
-# -----------------------------
-monitor = get_monitors()
-monitor_width = monitor[0].width
-monitor_height = monitor[0].height
-
-segments = []
-segments.append([ "oben links", monitor_width / 3, monitor_height / 3])
-segments.append([ "oben mitte", 2 * monitor_width / 3, monitor_height / 3])
-segments.append([ "oben rechts", monitor_width, monitor_height / 3])
-segments.append([ "mitte links",  monitor_width / 3, 2 * monitor_height / 3] )
-segments.append([ "mitte mitte", 2 * monitor_width / 3, 2 * monitor_height / 3])
-segments.append([ "mitte rechts", monitor_width, 2* monitor_height / 3])
-segments.append([ "unten links", monitor_width / 3, monitor_height])
-segments.append([ "unten mitte", 2 * monitor_width / 3, monitor_height])
-segments.append([ "unten rechts", monitor_width, monitor_height])
+segments = Initialize.segment_desktop()
 
 # -----------------------------
 # Hilfsfunktionen
@@ -87,15 +66,15 @@ def on_press(key):
         request_screenshot = True
         return
 
-
-    try:
-        if current_step["events"][-1].startswith("Geben Sie"):
-            current_step["events"][-1] += f"{key.char}"
-        else:
-            current_step["events"].append(f"Geben Sie ein {key.char}")
-    except AttributeError:
-        key_str = str(key)
-        current_step["events"].append(f"Geben Sie {key_str.replace('Key.', '')} ein")
+    if current_step["events"]:
+        try:
+            if current_step["events"][-1].startswith("Geben Sie"):
+                current_step["events"][-1] += f"{key.char}"
+            else:
+                current_step["events"].append(f"Geben Sie ein {key.char}")
+        except AttributeError:
+            key_str = str(key)
+            current_step["events"].append(f"Geben Sie {key_str.replace('Key.', '')} ein")
 
 def on_click(x, y, button, pressed):
     segment_name, button_name = map_inputs(x, y, button)
